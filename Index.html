@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#12233a;--mute:#5a6b80;--line:#dde3ea;--accent:#1d4f91;--on:#fff;--hot:#ffcb05;--late:#b3261e;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#0d1622;--card:#15212f;--ink:#e8eef5;--mute:#9babbd;--line:#28384a;--accent:#8ab8f5;--on:#0d1622;--late:#ff9088;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{max-width:860px;margin:0 auto;padding:24px 16px 80px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+h1{font-size:28px;line-height:1.15;margin:0;letter-spacing:-.02em}
+#status{color:var(--mute);font-size:14px;margin:4px 0 0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--card);cursor:pointer}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--on);font-weight:600}
+button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.error{color:var(--late);margin:12px 0}
+#strip{display:grid;grid-template-columns:repeat(14,1fr);gap:4px;margin:24px 0 20px}
+.day{display:flex;flex-direction:column;align-items:center;min-height:78px;padding:6px 0;border-radius:8px;font-size:12px;color:var(--mute);line-height:1.3}
+.day b{font-size:16px;color:var(--ink)}
+.day.today{background:var(--hot);border-color:var(--hot);color:#12233a}.day.today b{color:#12233a}
+.dots{display:flex;flex-wrap:wrap;gap:3px;justify-content:center;margin-top:5px;max-width:30px}
+.dots i{width:7px;height:7px;border-radius:50%}
+.day.today .dots i{box-shadow:0 0 0 1px #fff}
+@media(max-width:600px){#strip{grid-template-columns:repeat(7,1fr)}}
+.tabs button,.chips button{min-height:36px}
+[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);font-weight:600}
+.chips{margin:10px 0 0}
+.chips i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px}
+h2{font-size:16px;margin:28px 0 8px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+h2.late{color:var(--late)}
+h2 button{font-size:14px;font-weight:400;min-height:34px;color:var(--ink)}
+ul{list-style:none;margin:0;padding:0;background:var(--card);border:1px solid var(--line);border-radius:10px}
+li{display:flex;align-items:center;gap:4px;padding:4px 8px 4px 4px}
+li+li{border-top:1px solid var(--line)}
+.check{display:grid;place-items:center;width:44px;height:44px;flex:none;cursor:pointer}
+.check input{width:20px;height:20px;margin:0;accent-color:var(--accent)}
+.body{flex:1;min-width:0;padding:6px 0;overflow-wrap:anywhere}
+.body a{color:inherit;text-decoration-color:var(--mute);text-underline-offset:3px}
+.meta{font-size:14px;color:var(--mute)}
+.meta i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+.done .title{text-decoration:line-through;color:var(--mute)}
+li button{border:0;background:none;color:var(--mute);font-size:14px;padding:0 8px}
+.empty{padding:36px 16px;text-align:center;color:var(--mute);background:var(--card);border:1px solid var(--line);border-radius:10px;margin-top:24px}
+dialog{width:min(560px,calc(100vw - 24px));max-height:90vh;overflow:auto;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);padding:20px}
+dialog::backdrop{background:rgba(5,12,22,.55)}
+dialog h2{margin:0 0 12px;font-size:20px}
+label.f{display:block;margin:0 0 12px;font-size:14px;color:var(--mute)}
+label.f input,textarea{display:block;width:100%;margin-top:4px;padding:9px 10px;font-size:16px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.end{justify-content:flex-end;margin-top:16px}
+#preview{font-size:14px;max-height:200px;overflow:auto}
+#preview p{margin:4px 0}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;max-width:90vw}
+section.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;margin-top:24px}
+section.box h2{margin-top:0;font-size:20px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div><h1>Assignments</h1><p id="status" role="status">Loading…</p></div>
+    <div class="row">
+      <button id="syncBtn" hidden>Sync now</button>
+      <button id="settingsBtn">Settings</button>
+      <button id="importBtn">Paste syllabus</button>
+      <button id="addBtn" class="primary">Add</button>
+    </div>
+  </header>
+  <p id="error" class="error" role="alert" hidden></p>
+  <section id="welcome" class="box" hidden>
+    <h2>Connect Canvas</h2>
+    <p>In Canvas, open Calendar, choose Calendar Feed on the right, and copy the link.</p>
+    <form id="feedForm">
+      <label class="f">Canvas feed link<input id="feedUrl" type="password" autocomplete="off" required></label>
+      <button class="primary">Connect</button>
+    </form>
+  </section>
+  <div id="app" hidden>
+    <div id="strip" aria-label="Next 14 days"></div>
+    <div class="row tabs" id="tabs"></div>
+    <div class="row chips" id="chips"></div>
+    <div id="list"></div>
+  </div>
+</main>
+
+<dialog id="itemDlg"><form id="itemForm">
+  <h2 id="itemHead">Add assignment</h2>
+  <label class="f">Name<input id="fTitle" required></label>
+  <label class="f">Class<input id="fCourse" list="courses" placeholder="MATH 116"></label>
+  <div class="two">
+    <label class="f">Due date<input id="fDate" type="date" required></label>
+    <label class="f">Time<input id="fTime" type="time" value="23:59" required></label>
+  </div>
+  <label class="f">Link (optional)<input id="fLink" type="url" placeholder="https://"></label>
+  <div class="row end"><button type="button" data-close>Cancel</button><button class="primary">Save</button></div>
+</form></dialog>
+
+<dialog id="importDlg"><form id="importForm">
+  <h2>Paste from a syllabus</h2>
+  <label class="f">Class<input id="iCourse" list="courses" placeholder="PHYSICS 140" required></label>
+  <label class="f">One assignment per line, each with a date
+    <textarea id="iText" rows="7" placeholder="Homework 1 - Jan 15&#10;1/22 Homework 2&#10;Midterm, Feb 18 6pm"></textarea></label>
+  <div id="preview"></div>
+  <div class="row end"><button type="button" data-close>Cancel</button><button id="iSave" class="primary" disabled>Add</button></div>
+</form></dialog>
+
+<dialog id="settingsDlg">
+  <h2>Settings</h2>
+  <label class="row"><input type="checkbox" id="digest"> Email me each morning with work that is overdue or due within 3 days</label>
+  <p><button id="changeFeed">Change Canvas feed link</button></p>
+  <p id="hiddenRow"><button id="restore"></button></p>
+  <div class="row end"><button type="button" data-close>Close</button></div>
+</dialog>
+<datalist id="courses"></datalist>
+<div id="toast" role="status" hidden></div>
+
+<script>
+const TZ='America/Detroit', DAY=86400000;
+const COLORS=['#2f7ed8','#d9742b','#2a9d74','#a259c4','#d14b72','#7a8b2a','#3aa6b9','#a0694b'];
+const $=id=>document.getElementById(id);
+let state=null, view='todo', course='', editing=null, changing=false;
+
+const call=(fn,...args)=>new Promise((ok,no)=>google.script.run.withSuccessHandler(ok).withFailureHandler(no)[fn](...args));
+const el=(tag,props={},...kids)=>{const n=Object.assign(document.createElement(tag),props);n.append(...kids);return n};
+const part=(d,o)=>new Intl.DateTimeFormat('en-US',{timeZone:TZ,...o}).format(d);
+const dayKey=d=>new Intl.DateTimeFormat('en-CA',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
+const plus=(key,n)=>new Date(Date.parse(key+'T12:00:00Z')+n*DAY).toISOString().slice(0,10);
+const keyLabel=(key,o)=>new Intl.DateTimeFormat('en-US',{timeZone:'UTC',...o}).format(new Date(key+'T12:00:00Z'));
+const timeOf=i=>i.allDay&&i.kind==='event'?'All day':part(new Date(i.due),{hour:'numeric',minute:'2-digit'});
+const late=i=>i.kind==='assignment'&&!i.done&&!i.gone&&Date.parse(i.due)<Date.now();
+
+function courses(){return [...new Set(state.items.map(i=>i.course))].sort()}
+function color(c){return COLORS[courses().indexOf(c)%COLORS.length]||COLORS[0]}
+function dot(c){const i=el('i');i.style.background=color(c);return i}
+function toast(msg){$('toast').textContent=msg;$('toast').hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').hidden=true,4000)}
+function fail(e){toast(e.message||'Something went wrong. Try again.')}
+async function busy(btn,work){btn.disabled=true;try{return await work()}catch(e){fail(e)}finally{btn.disabled=false}}
+
+function render(){
+  const s=state;
+  $('welcome').hidden=s.hasFeed&&!changing;
+  $('app').hidden=!s.hasFeed&&!s.items.length;
+  $('syncBtn').hidden=!s.hasFeed;
+  $('status').textContent=s.lastSync?'Canvas checked '+part(new Date(s.lastSync),{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'Canvas is not connected yet';
+  $('error').hidden=!s.lastError;
+  $('error').textContent=s.lastError?'Last Canvas check failed: '+s.lastError:'';
+  $('courses').replaceChildren(...courses().map(c=>el('option',{value:c})));
+  $('digest').checked=s.digest;
+  $('hiddenRow').hidden=!s.hiddenCount;
+  $('restore').textContent='Bring back hidden items ('+s.hiddenCount+')';
+  if(course&&!courses().includes(course))course='';
+  renderStrip();renderFilters();renderList();
+}
+
+function renderStrip(){
+  const today=dayKey(new Date());
+  $('strip').replaceChildren(...Array.from({length:14},(_,n)=>{
+    const key=plus(today,n);
+    const items=state.items.filter(i=>i.kind==='assignment'&&!i.done&&!i.gone&&dayKey(new Date(i.due))===key&&(!course||i.course===course));
+    const b=el('button',{className:'day'+(n?'':' today'),onclick:()=>{
+      view='todo';render();
+      const t=document.querySelector('[data-day="'+key+'"]');
+      if(t)t.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});else toast('Nothing due that day');
+    }},keyLabel(key,{weekday:'short'}),el('b',{textContent:+key.slice(8)}),el('span',{className:'dots'},...items.slice(0,6).map(i=>dot(i.course))));
+    b.setAttribute('aria-label',keyLabel(key,{weekday:'long',month:'long',day:'numeric'})+', '+items.length+' due');
+    return b;
+  }));
+}
+
+function inView(i,v){
+  if(v==='events')return i.kind==='event';
+  if(i.kind==='event')return false;
+  if(v==='done')return i.done;
+  if(v==='all')return true;
+  if(i.done)return false;
+  return v==='todo'||dayKey(new Date(i.due))<=plus(dayKey(new Date()),6);
+}
+
+function renderFilters(){
+  const mine=state.items.filter(i=>!course||i.course===course);
+  const tab=(v,name)=>{const b=el('button',{textContent:name+' ('+mine.filter(i=>inView(i,v)).length+')',onclick:()=>{view=v;render()}});b.setAttribute('aria-pressed',view===v);return b};
+  $('tabs').replaceChildren(tab('todo','To do'),tab('week','Next 7 days'),tab('done','Done'),tab('all','All'),
+    ...(state.items.some(i=>i.kind==='event')?[tab('events','Class events')]:[]));
+  const chip=(c,...kids)=>{const b=el('button',{onclick:()=>{course=c;render()}},...kids);b.setAttribute('aria-pressed',course===c);return b};
+  $('chips').replaceChildren(chip('','All classes'),...courses().map(c=>chip(c,dot(c),c)));
+}
+
+function renderList(){
+  const items=state.items.filter(i=>inView(i,view)&&(!course||i.course===course)).sort((a,b)=>Date.parse(a.due)-Date.parse(b.due));
+  if(view==='done')items.reverse();
+  if(!items.length){
+    const msg={todo:'Nothing left to do. New Canvas assignments show up here on their own.',week:'Nothing due in the next 7 days.',done:'Nothing checked off yet.',all:'No assignments yet. Add one, or wait for your classes to post in Canvas.',events:'No class events.'};
+    $('list').replaceChildren(el('p',{className:'empty',textContent:msg[view]}));return;
+  }
+  const today=dayKey(new Date()), groups=new Map();
+  for(const i of items){
+    const k=(view==='todo'||view==='week')&&late(i)?'late':dayKey(new Date(i.due));
+    if(!groups.has(k))groups.set(k,[]);groups.get(k).push(i);
+  }
+  const out=[];
+  for(const [k,list] of groups){
+    const o={weekday:'long',month:'long',day:'numeric'};if(k!=='late'&&k.slice(0,4)!==today.slice(0,4))o.year='numeric';
+    const name=k==='late'?'Overdue':(k===today?'Today, ':k===plus(today,1)?'Tomorrow, ':'')+keyLabel(k,o);
+    const h=el('h2',{className:k==='late'?'late':''},name);h.dataset.day=k;
+    if(k==='late')h.append(el('button',{textContent:'Mark all done',onclick:()=>mark(list,true)}));
+    out.push(h,el('ul',{},...list.map(i=>row(i,k==='late'))));
+  }
+  $('list').replaceChildren(...out);
+}
+
+function row(i,showDate){
+  const li=el('li',{className:i.done?'done':''});
+  if(i.kind==='assignment'){
+    const c=el('input',{type:'checkbox',checked:i.done,onchange:()=>mark([i],c.checked)});
+    c.setAttribute('aria-label','Done: '+i.title);
+    li.append(el('label',{className:'check'},c));
+  }else li.style.paddingLeft='14px';
+  const title=/^https?:\/\//i.test(i.link)?el('a',{className:'title',href:i.link,target:'_blank',rel:'noopener',textContent:i.title}):el('span',{className:'title',textContent:i.title});
+  const when=(showDate?part(new Date(i.due),{month:'short',day:'numeric'})+', ':'')+timeOf(i);
+  li.append(el('div',{className:'body'},title,el('div',{className:'meta'},dot(i.course),i.course+' · '+when+(i.gone?' · No longer in Canvas, check with the class':''))));
+  if(i.source==='manual')li.append(el('button',{textContent:'Edit',onclick:()=>openItem(i)}));
+  const manual=i.source==='manual';
+  const rm=el('button',{textContent:manual?'Delete':'Hide',onclick:()=>{
+    if(manual&&!confirm('Delete "'+i.title+'"?'))return;
+    busy(rm,async()=>{state=await call('removeItem',i.id);render();if(!manual)toast('Hidden. You can bring it back in Settings.')});
+  }});
+  rm.setAttribute('aria-label',rm.textContent+' '+i.title);
+  li.append(rm);
+  return li;
+}
+
+async function mark(list,done){
+  const old=list.map(i=>i.done);
+  list.forEach(i=>i.done=done);render();
+  try{await call('setDone',list.map(i=>i.id),done)}
+  catch(e){list.forEach((i,n)=>i.done=old[n]);render();toast('Could not save that. Try again.')}
+}
+
+function openItem(i){
+  editing=i||null;$('itemForm').reset();
+  $('itemHead').textContent=i?'Edit assignment':'Add assignment';
+  $('fCourse').value=i?i.course:course;
+  if(i){const d=new Date(i.due);$('fTitle').value=i.title;$('fDate').value=dayKey(d);$('fTime').value=part(d,{hour:'2-digit',minute:'2-digit',hourCycle:'h23'});$('fLink').value=i.link}
+  $('itemDlg').showModal();
+}
+
+const MONTHS='jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?';
+function parseLine(line){
+  let y,m,d,hit;
+  if(hit=line.match(/\b(20\d\d)-(\d{1,2})-(\d{1,2})\b/))[,y,m,d]=hit;
+  else if(hit=line.match(new RegExp('\\b('+MONTHS+')\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b(?:,?\\s*(20\\d\\d)\\b)?','i'))){
+    m='janfebmaraprmayjunjulaugsepoctnovdec'.indexOf(hit[1].slice(0,3).toLowerCase())/3+1;d=hit[2];y=hit[3];
+  }else if(hit=line.match(/\b(\d{1,2})\/(\d{1,2})(?:\/(\d{4}|\d{2}))?\b/)){[,m,d,y]=hit;if(y&&y.length===2)y='20'+y}
+  else return null;
+  const p=n=>String(n).padStart(2,'0');
+  if(!y){ // no year given: use the next one unless the date was recent
+    y=+dayKey(new Date()).slice(0,4);
+    if(Date.parse(y+'-'+p(m)+'-'+p(d))<Date.now()-60*DAY)y++;
+  }
+  const date=y+'-'+p(m)+'-'+p(d), check=new Date(date+'T00:00:00Z');
+  if(isNaN(check)||check.toISOString().slice(0,10)!==date)return null;
+  let rest=line.replace(hit[0],' '), time='23:59';
+  const t=rest.match(/\b(1[0-2]|0?[1-9])(?::([0-5]\d))?\s*([ap])\.?m\b\.?/i);
+  if(t){time=p(+t[1]%12+(t[3].toLowerCase()==='p'?12:0))+':'+(t[2]||'00');rest=rest.replace(t[0],' ')}
+  const title=rest.replace(/\b(?:mon|tues?|wed(?:nes)?|thu(?:rs?)?|fri|sat(?:ur)?|sun)(?:day)?\b\.?/gi,' ').replace(/\bdue\b(?:\s+(?:on|by|at))?/gi,' ')
+    .replace(/\(\s*\)/g,' ').replace(/\s+/g,' ').replace(/^[\s,;:|–—-]+|[\s,;:|–—@-]+$/g,'').replace(/\s+(?:at|by|on)$/i,'').replace(/[\s,;:|–—-]+$/,'');
+  return title?{title,date,time}:null;
+}
+function parsed(){
+  const lines=$('iText').value.split('\n').map(l=>l.trim()).filter(Boolean);
+  return {good:lines.map(parseLine).filter(Boolean),bad:lines.filter(l=>!parseLine(l))};
+}
+$('iText').oninput=()=>{
+  const {good,bad}=parsed();
+  $('preview').replaceChildren(...good.map(g=>el('p',{textContent:keyLabel(g.date,{weekday:'short',month:'short',day:'numeric',year:'numeric'})+', '+g.time+': '+g.title})),
+    ...bad.map(b=>el('p',{className:'error',textContent:'Skipped, no date and name found: '+b})));
+  $('iSave').disabled=!good.length;$('iSave').textContent=good.length?'Add '+good.length:'Add';
+};
+
+$('addBtn').onclick=()=>openItem();
+$('importBtn').onclick=()=>{$('importForm').reset();$('iCourse').value=course;$('iText').oninput();$('importDlg').showModal()};
+$('settingsBtn').onclick=()=>$('settingsDlg').showModal();
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+$('changeFeed').onclick=()=>{changing=true;$('settingsDlg').close();render();$('feedUrl').focus()};
+$('restore').onclick=e=>busy(e.target,async()=>{state=await call('restoreHidden');render()});
+$('digest').onchange=e=>busy(e.target,async()=>{try{state=await call('setDigest',e.target.checked)}finally{render()}});
+$('syncBtn').onclick=e=>busy(e.target,async()=>{state=await call('sync');render();toast(state.lastError?'Canvas check failed':'Up to date')});
+$('feedForm').onsubmit=e=>{e.preventDefault();busy(e.submitter||e.target.querySelector('button'),async()=>{state=await call('setFeed',$('feedUrl').value);changing=false;$('feedUrl').value='';render();toast('Canvas connected')})};
+$('itemForm').onsubmit=e=>{e.preventDefault();busy(e.target.querySelector('.primary'),async()=>{
+  const x={title:$('fTitle').value,course:$('fCourse').value,date:$('fDate').value,time:$('fTime').value,link:$('fLink').value};
+  state=editing?await call('updateItem',editing.id,x):await call('addItems',[x]);$('itemDlg').close();render()})};
+$('importForm').onsubmit=e=>{e.preventDefault();busy($('iSave'),async()=>{
+  const list=parsed().good.map(g=>({...g,course:$('iCourse').value,link:''}));
+  state=await call('addItems',list);$('importDlg').close();render();toast('Added '+list.length)})};
+
+call('getState').then(async s=>{
+  state=s;render();
+  if(s.hasFeed&&Date.now()-Date.parse(s.lastSync||0)>30*60000){state=await call('sync');render()}
+}).catch(e=>{$('status').textContent='Could not load';$('error').hidden=false;$('error').textContent=e.message});
+</script>
+</body>
+</html>
